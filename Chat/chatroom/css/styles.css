@@ -1,0 +1,81 @@
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.65);
+}
+
+:root {
+  --glass-dark: rgba(14, 24, 52, 0.56);
+  --glass-light: rgba(255, 255, 255, 0.84);
+  --glass-line: rgba(255, 255, 255, 0.25);
+  --glass-shadow: 0 12px 40px rgba(2, 6, 23, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --blur: blur(22px) saturate(160%);
+}
+
+html, body {
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(60vmax 60vmax at 8% 0%, rgba(111, 255, 233, 0.24), transparent 60%),
+    radial-gradient(55vmax 55vmax at 100% 10%, rgba(124, 92, 255, 0.28), transparent 60%),
+    radial-gradient(60vmax 60vmax at 40% 110%, rgba(58, 142, 255, 0.28), transparent 60%),
+    #060c20;
+  background-attachment: fixed;
+}
+
+.starfield-bg {
+  background:
+    radial-gradient(white, rgba(255, 255, 255, 0.18) 1px, transparent 2px),
+    radial-gradient(white, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    radial-gradient(rgba(111, 255, 233, 0.28), rgba(255, 255, 255, 0.08) 1px, transparent 2px);
+  background-size: 260px 260px, 180px 180px, 120px 120px;
+  background-position: 0 0, 40px 60px, 110px 130px;
+}
+
+.glass-light {
+  background: var(--glass-light);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-dark {
+  background: var(--glass-dark);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+}
+
+.msg-row .msg-actions {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.msg-row:hover .msg-actions,
+.msg-row:focus-within .msg-actions {
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .msg-row .msg-actions {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

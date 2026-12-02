@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="theme-color" content="#060c20">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat</title>
+  <link rel="icon" href="Screenshot 2026-09-18 215744.png">
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tailwind-config.js"></script>
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="font-sans antialiased text-slate-900 overflow-x-hidden selection:bg-space-600 selection:text-white">
+
+  <!-- Hidden Multi-Purpose File Importer (.md, .txt, .csv, .json) -->
+  <input
+    id="fileImportInput"
+    type="file"
+    accept=".md,.txt,.csv,.json,text/*"
+    class="hidden"
+    onchange="handleFileImport(event)"
+  />
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="fixed top-5 right-4 z-[70] hidden transform transition-all duration-300 translate-y-[-10px] opacity-0 max-w-sm w-full pointer-events-none">
+    <div id="toastContent" class="pointer-events-auto flex items-start gap-3 p-4 rounded-2xl glass-light text-space-950">
+      <div id="toastIcon" class="mt-0.5 text-space-600">
+        <i class="fa-solid fa-circle-info"></i>
+      </div>
+      <div class="flex-1 min-w-0 text-sm">
+        <p id="toastTitle" class="font-bold text-space-950">Notice</p>
+        <p id="toastMessage" class="text-slate-600 text-xs mt-0.5 leading-relaxed break-words"></p>
+      </div>
+      <button type="button" onclick="hideToast()" aria-label="Close notification" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 1: SIGN IN / REGISTER VIEW                                       -->
+  <!-- ===================================================================== -->
+  <section id="stepLogin" class="min-h-screen w-full starfield-bg flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md glass-light rounded-3xl overflow-hidden">
+      <div class="bg-gradient-to-br from-space-950/95 via-space-900/90 to-space-800/85 px-6 pt-8 pb-6 text-center text-white">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-space-800 border border-space-600/60 text-space-400 text-2xl mb-3 shadow-lg">
+          <i class="fa-solid fa-rocket"></i>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">CHATROOM</h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">Academic Hub &bull; Study Rooms &bull; Campus Connect</p>
+
+        <div class="mt-6 grid grid-cols-2 gap-1.5 bg-space-950/75 p-1.5 rounded-full border border-white/10">
+          <button
+            type="button"
+            id="tabStudentBtn"
+            onclick="switchLoginRole('student')"
+            class="py-2 px-4 rounded-full text-xs sm:text-sm font-bold transition bg-white text-space-950 shadow-sm flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-user-graduate text-space-600"></i>
+            <span>Student</span>
+          </button>
+          <button
+            type="button"
+            id="tabOperatorBtn"
+            onclick="switchLoginRole('operator')"
+            class="py-2 px-4 rounded-full text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-shield-halved text-space-400"></i>
+            <span>Operator</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Student Auth Panel -->
+      <div id="studentLoginPanel" class="p-6 sm:p-8">
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4" novalidate>
+          <div id="authNotice" class="hidden text-xs rounded-2xl p-3 bg-space-900/10 text-space-950 border border-space-600/20 font-medium"></div>
+
+          <div id="savedAccountBar" class="hidden p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[11px] font-bold text-emerald-900 truncate">
+                Saved account: <span id="savedAccountLabel"></span>
+              </p>
+              <p class="text-[10px] text-emerald-800/80">Ready for instant sign-in or one-click entry</p>
+            </div>
+            <button
+              type="button"
+              onclick="quickResumeSavedAccount()"
+              class="px-3 py-1.5 rounded-full bg-space-950 hover:bg-space-800 text-white text-[11px] font-bold shrink-0 transition"
+            >
+              Continue
+            </button>
+          </div>
+
+          <div id="regWrap" class="hidden" data-modes="register">
+            <label for="regNoInput" class="block text-xs font-bold uppercase tracking-wider text-space-800 mb-1.5">Registration Number</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-space-600"><i class="fa-solid fa-id-card"></i></span>
+              <input id="regNoInput" type="text" placeholder="EC/24/25/001" autocomplete="off" class="w-full pl-11 pr-4 py-3 rounded-full border border-slate-300/80 bg-white/80 text-space-950 font-medium text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-space-600" />
+            </div>
+          </div>
+
+          <div id="nameWrap" class="hidden" data-modes="register">
+            <label for="fullNameInput" class="block text-xs font-bold uppercase tracking-wider text-space-800 mb-1.5">Full Name</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-space-600"><i class="fa-solid fa-user"></i></span>
+              <input id="fullNameInput" type="text" placeholder="Enter your full name" autocomplete="off" class="w-full pl-11 pr-4 py-3 rounded-full border border-slate-300/80 bg-white/80 text-space-950 font-medium text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-space-600" />
+            </div>
+          </div>
+
+          <div id="userWrap" class="hidden" data-modes="register">
+            <label for="usernameInput" class="block text-xs font-bold uppercase tracking-wider text-space-800 mb-1.5">Username</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-space-600"><i class="fa-solid fa-at"></i></span>
+              <input id="usernameInput" type="text" placeholder="letters, numbers, _ or . (3-24)" autocomplete="off" class="w-full pl-11 pr-4 py-3 rounded-full border border-slate-300/80 bg-white/80 text-space-950 font-medium text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-space-600" />
+            </div>
+          </div>
+
+          <div id="emailWrap" data-modes="login register forgot">
+            <label for="emailInput" class="block text-xs font-bold uppercase tracking-wider text-space-800 mb-1.5">Email or Reg No</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-space-600"><i class="fa-solid fa-envelope"></i></span>
+              <input id="emailInput" type="text" placeholder="you@school.edu or EC/24/25/001" autocomplete="username" class="w-full pl-11 pr-4 py-3 rounded-full border border-slate-300/80 bg-white/80 text-space-950 font-medium text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-space-600" />
+            </div>
+          </div>
+
+          <div id="passWrap" data-modes="login register newpass">
+            <label for="passwordInput" id="passLabel" class="block text-xs font-bold uppercase tracking-wider text-space-800 mb-1.5">Password</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-space-600"><i class="fa-solid fa-lock"></i></span>
+              <input id="passwordInput" type="password" placeholder="Minimum 6 characters" autocomplete="current-password" class="w-full pl-11 pr-11 py-3 rounded-full border border-slate-300/80 bg-white/80 text-space-950 font-medium text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-space-600" />
+              <button type="button" onclick="togglePasswordVisibility()" aria-label="Show or hide password" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-500 hover:text-space-800">
+                <i id="passwordEyeIcon" class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button id="loginSubmitBtn" type="submit" class="w-full py-3.5 px-5 rounded-full bg-gradient-to-r from-space-950 to-space-700 hover:opacity-95 active:scale-[0.99] text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition">
+            <span id="authSubmitLabel">Sign in</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs font-semibold text-space-800">
+            <button type="button" id="linkA" onclick="setAuthMode('register')" class="hover:underline">New student? Register</button>
+            <button type="button" id="linkB" onclick="setAuthMode('forgot')" class="hover:underline">Forgot password?</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Operator Preview Panel -->
+      <div id="operatorLoginPanel" class="hidden p-8 text-center">
+        <div class="w-16 h-16 rounded-3xl bg-space-900/10 border border-space-600/20 text-space-800 flex items-center justify-center text-2xl mx-auto mb-4">
+          <i class="fa-solid fa-satellite-dish text-space-600"></i>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-space-950 text-space-400 mb-3">
+          <span class="w-2 h-2 rounded-full bg-space-400 animate-ping"></span>
+          COMING SOON
+        </span>
+        <h2 class="text-xl font-extrabold text-space-950">Operator &amp; Staff Portal</h2>
+        <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+          Staff announcements and public audio room moderation tools are in development. Private DMs and squad rooms stay private to students.
+        </p>
+        <button
+          type="button"
+          onclick="switchLoginRole('student')"
+          class="mt-6 w-full py-3 px-4 rounded-full bg-space-950 hover:bg-space-800 text-white font-bold text-sm transition"
+        >
+          Back to Student Sign In
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 2: CLASS SELECTION VIEW (JSS1 - SS3)                             -->
+  <!-- ===================================================================== -->
+  <section id="stepClassSelect" class="hidden min-h-screen w-full starfield-bg flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-2xl glass-light rounded-3xl overflow-hidden">
+      <div class="bg-gradient-to-r from-space-950 to-space-800 px-6 py-7 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="min-w-0">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-space-800/90 text-space-400 text-xs font-bold mb-2">
+            <i class="fa-solid fa-user-astronaut"></i>
+            <span id="classRegBadge">EC/24/25/001</span>
+          </div>
+          <h2 class="text-2xl font-extrabold truncate">Welcome, <span id="greetingStudentName" class="text-space-400">Student</span>!</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">Choose your class level to unlock your dedicated study hub.</p>
+        </div>
+        <button
+          type="button"
+          onclick="goToStep('login')"
+          class="self-start sm:self-center px-4 py-2 rounded-full bg-space-800 hover:bg-space-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5 shrink-0"
+        >
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Account</span>
+        </button>
+      </div>
+
+      <div class="p-6 sm:p-8">
+        <div class="mb-6">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-space-700 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Junior Secondary School</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" onclick="selectClass('JSS1')" data-class="JSS1" class="class-card group p-4 rounded-2xl border-2 border-slate-200/90 bg-white/80 hover:border-space-600 text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-space-950 group-hover:text-space-600">JSS1</span>
+                <span class="w-8 h-8 rounded-xl bg-space-900/10 text-space-900 flex items-center justify-center text-xs font-bold">01</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">Junior Secondary 1 Hub</p>
+            </button>
+
+            <button type="button" onclick="selectClass('JSS2')" data-class="JSS2" class="class-card group p-4 rounded-2xl border-2 border-slate-200/90 bg-white/80 hover:border-space-600 text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-space-950 group-hover:text-space-600">JSS2</span>
+                <span class="w-8 h-8 rounded-xl bg-space-900/10 text-space-900 flex items-center justify-center text-xs font-bold">02</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">Junior Secondary 2 Hub</p>
+            </button>
+
+            <button type="button" onclick="selectClass('JSS3')" data-class="JSS3" class="class-card group p-4 rounded-2xl border-2 border-slate-200/90 bg-white/80 hover:border-space-600 text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-space-950 group-hover:text-space-600">JSS3</span>
+                <span class="w-8 h-8 rounded-xl bg-space-900/10 text-space-900 flex items-center justify-center text-xs font-bold">03</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">BECE Prep &amp; JSS3 Hub</p>
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-7">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-space-700 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Senior Secondary School</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" onclick="selectClass('SSS1')" data-class="SSS1" class="class-card group p-4 rounded-2xl border-2 border-slate-200/90 bg-white/80 hover:border-space-600 text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-space-950 group-hover:text-space-600">SSS1</span>
+                <span class="w-8 h-8 rounded-xl bg-space-900/10 text-space-900 flex items-center justify-center text-xs font-bold">S1</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">Senior Secondary 1 Hub</p>
+            </button>
+
+            <button type="button" onclick="selectClass('SS2')" data-class="SS2" class="class-card group p-4 rounded-2xl border-2 border-slate-200/90 bg-white/80 hover:border-space-600 text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-space-950 group-hover:text-space-600">SS2</span>
+                <span class="w-8 h-8 rounded-xl bg-space-900/10 text-space-900 flex items-center justify-center text-xs font-bold">S2</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">Senior Secondary 2 Hub</p>
+            </button>
+
+            <button type="button" onclick="selectClass('SS3')" data-class="SS3" class="class-card group p-4 rounded-2xl border-2 border-slate-200/90 bg-white/80 hover:border-space-600 text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-space-950 group-hover:text-space-600">SS3</span>
+                <span class="w-8 h-8 rounded-xl bg-space-900/10 text-space-900 flex items-center justify-center text-xs font-bold">S3</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">WAEC / NECO Finalists</p>
+            </button>
+          </div>
+        </div>
+
+        <button
+          id="enterChatroomBtn"
+          type="button"
+          disabled
+          onclick="enterChatroom()"
+          class="w-full py-4 px-6 rounded-full bg-slate-300 text-slate-500 font-bold text-sm transition flex items-center justify-center gap-2 cursor-not-allowed"
+        >
+          <span>Select a Class Above to Enter CHATROOM</span>
+          <i class="fa-solid fa-door-open"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 3: DISCORD + WHATSAPP CHATROOM SHELL                            -->
+  <!-- ===================================================================== -->
+  <section id="stepChatroom" class="hidden h-screen h-[100dvh] w-full flex flex-col md:flex-row p-2 sm:p-3 gap-2.5 overflow-hidden">
+
+    <!-- 1. LEFT SERVER RAIL -->
+    <aside class="glass-dark text-white rounded-3xl md:rounded-[34px] flex md:flex-col items-center justify-between md:justify-start px-3 py-2 md:py-4 gap-2 md:gap-3 shrink-0 z-20">
+      <div class="flex md:flex-col items-center gap-2 md:gap-3">
+        <button type="button" onclick="switchServer('school')" id="rail-school" title="School Hub" class="rail-btn relative w-11 h-11 rounded-2xl bg-space-600 text-white ring-2 ring-space-400 flex items-center justify-center text-lg transition">
+          <i class="fa-solid fa-school"></i>
+        </button>
+
+        <div class="hidden md:block w-8 h-0.5 bg-white/15 rounded-full"></div>
+
+        <button type="button" onclick="switchServer('class')" id="rail-class" title="My Class Server" class="rail-btn relative w-11 h-11 rounded-2xl bg-white/10 hover:bg-space-600 text-space-400 hover:text-white flex flex-col items-center justify-center text-[11px] font-extrabold transition">
+          <span id="railClassLabel">SSS1</span>
+        </button>
+
+        <button type="button" onclick="switchServer('clubs')" id="rail-clubs" title="Study Clubs" class="rail-btn relative w-11 h-11 rounded-2xl bg-white/10 hover:bg-space-600 text-slate-200 hover:text-white flex items-center justify-center text-base transition">
+          <i class="fa-solid fa-atom"></i>
+        </button>
+
+        <button type="button" onclick="openConversation('ai-tutor')" id="rail-ai" title="AI Study Tutor" class="rail-btn relative w-11 h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-space-950 flex items-center justify-center text-base transition">
+          <i class="fa-solid fa-robot"></i>
+        </button>
+
+        <button type="button" onclick="switchServer('dms')" id="rail-dms" title="Direct Messages" class="rail-btn relative w-11 h-11 rounded-2xl bg-white/10 hover:bg-space-500 text-space-400 hover:text-space-950 flex items-center justify-center text-base transition">
+          <i class="fa-solid fa-comments"></i>
+          <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-space-500 text-space-950 text-[10px] font-extrabold flex items-center justify-center">3</span>
+        </button>
+      </div>
+
+      <div class="flex md:flex-col items-center gap-2 md:mt-auto">
+        <button type="button" onclick="openNotesHubModal()" title="Notes Hub" class="w-10 h-10 rounded-2xl bg-white/10 hover:bg-space-500 hover:text-space-950 text-space-400 flex items-center justify-center transition">
+          <i class="fa-solid fa-layer-group"></i>
+        </button>
+        <button type="button" onclick="triggerFileImport()" title="Import Note or File" class="w-10 h-10 rounded-2xl bg-white/10 hover:bg-emerald-400 hover:text-space-950 text-emerald-300 flex items-center justify-center transition">
+          <i class="fa-solid fa-file-import"></i>
+        </button>
+        <button type="button" onclick="openProfileModal()" title="My Profile" class="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-id-badge"></i>
+        </button>
+        <button type="button" onclick="signOut()" title="Sign out" aria-label="Sign out" class="w-10 h-10 rounded-2xl bg-white/10 hover:bg-rose-500/80 text-slate-200 hover:text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 2. MIDDLE CHANNELS, AI TUTOR & CONTACTS SIDEBAR -->
+    <aside id="middleSidebar" class="glass-dark text-white rounded-3xl w-full md:w-80 lg:w-88 flex flex-col shrink-0 min-h-0 flex-1 md:flex-none">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 id="sidebarServerTitle" class="text-base font-extrabold tracking-tight truncate">School Hub</h2>
+            <span id="sidebarClassPill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-space-500 text-space-950 shrink-0">SSS1</span>
+          </div>
+          <p id="sidebarServerSubtitle" class="text-[11px] text-slate-300 truncate mt-0.5">Official Campus &amp; Class Network</p>
+        </div>
+        <button type="button" onclick="openNotesHubModal()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-space-400 flex items-center gap-1.5 shrink-0 transition">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Notes Hub</span>
+        </button>
+      </div>
+
+      <!-- Search Channels & Chats -->
+      <div class="px-3.5 pt-3 pb-2 border-b border-white/10">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <input
+            id="sidebarFilterInput"
+            type="text"
+            oninput="filterSidebarItems()"
+            placeholder="Filter channels, AI tutor, or chats..."
+            class="w-full pl-9 pr-3.5 py-2 rounded-full bg-white/10 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-space-400"
+          />
+        </div>
+      </div>
+
+      <!-- Online Classmates Strip -->
+      <div class="px-4 py-2.5 border-b border-white/10">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Online Classmates</span>
+          <span class="text-[10px] font-semibold text-space-400">5 Active</span>
+        </div>
+        <div class="flex items-center gap-3 overflow-x-auto pb-1">
+          <button type="button" onclick="toggleVoiceRoom('Private Squad Room')" class="flex flex-col items-center shrink-0 group">
+            <div class="w-10 h-10 rounded-full bg-white/10 group-hover:bg-white/20 border border-dashed border-space-400 flex items-center justify-center text-space-400 transition">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </div>
+            <span class="text-[10px] text-slate-300 mt-1">New Room</span>
+          </button>
+          <button type="button" onclick="openConversation('dm-aisha')" class="flex flex-col items-center shrink-0">
+            <div class="relative w-10 h-10 rounded-full bg-gradient-to-tr from-space-600 to-space-500 flex items-center justify-center font-bold text-xs text-white ring-2 ring-emerald-400">
+              AB
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-space-950"></span>
+            </div>
+            <span class="text-[10px] text-slate-200 mt-1">Aisha B.</span>
+          </button>
+          <button type="button" onclick="openConversation('grp-science')" class="flex flex-col items-center shrink-0">
+            <div class="relative w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-space-500 flex items-center justify-center font-bold text-xs text-white ring-2 ring-emerald-400">
+              CO
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-space-950"></span>
+            </div>
+            <span class="text-[10px] text-slate-200 mt-1">Chidi O.</span>
+          </button>
+          <button type="button" onclick="openConversation('grp-examprep')" class="flex flex-col items-center shrink-0">
+            <div class="relative w-10 h-10 rounded-full bg-gradient-to-tr from-sky-500 to-teal-400 flex items-center justify-center font-bold text-xs text-white ring-2 ring-emerald-400">
+              TK
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-space-950"></span>
+            </div>
+            <span class="text-[10px] text-slate-200 mt-1">Tolu K.</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Channels & DMs -->
+      <div class="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+        <div id="channelsSection">
+          <div class="flex items-center justify-between px-2 mb-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Channels &amp; AI Tutor</span>
+            <span class="text-[10px] text-space-400 font-semibold">ChatGuard</span>
+          </div>
+          <div class="space-y-1">
+            <button type="button" onclick="openConversation('general-hub')" data-conv="general-hub" data-search="general hub main campus" class="conv-item filterable-item w-full flex items-center justify-between px-3 py-2 rounded-2xl bg-white/15 text-white font-semibold text-xs sm:text-sm transition">
+              <span class="flex items-center gap-2 truncate"><i class="fa-solid fa-hashtag text-space-400 text-xs"></i><span class="truncate">general-hub</span></span>
+              <span class="px-1.5 py-0.5 text-[9px] font-extrabold rounded-full bg-space-500 text-space-950">LIVE</span>
+            </button>
+
+            <button type="button" onclick="openConversation('ai-tutor')" data-conv="ai-tutor" data-search="ai study tutor chatbot help homework" class="conv-item filterable-item w-full flex items-center justify-between px-3 py-2 rounded-2xl text-emerald-200 hover:bg-white/10 font-semibold text-xs sm:text-sm transition">
+              <span class="flex items-center gap-2 truncate"><i class="fa-solid fa-robot text-emerald-400 text-xs"></i><span class="truncate">ai-study-tutor</span></span>
+              <span class="px-1.5 py-0.5 text-[9px] font-extrabold rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">AI</span>
+            </button>
+
+            <button type="button" onclick="openConversation('class-announcements')" data-conv="class-announcements" data-search="announcements notices timetable" class="conv-item filterable-item w-full flex items-center justify-between px-3 py-2 rounded-2xl text-slate-300 hover:bg-white/10 font-medium text-xs sm:text-sm transition">
+              <span class="flex items-center gap-2 truncate"><i class="fa-solid fa-bullhorn text-slate-400 text-xs"></i><span class="truncate">class-announcements</span></span>
+            </button>
+
+            <button type="button" onclick="openConversation('homework-help')" data-conv="homework-help" data-search="homework help study questions" class="conv-item filterable-item w-full flex items-center justify-between px-3 py-2 rounded-2xl text-slate-300 hover:bg-white/10 font-medium text-xs sm:text-sm transition">
+              <span class="flex items-center gap-2 truncate"><i class="fa-solid fa-hashtag text-slate-400 text-xs"></i><span class="truncate">homework-help</span></span>
+              <span class="w-2 h-2 rounded-full bg-space-400"></span>
+            </button>
+          </div>
+
+          <!-- Voice Rooms -->
+          <div class="mt-4 space-y-1.5">
+            <div class="px-2 flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Voice Rooms</span>
+              <span class="text-[10px] text-emerald-400 font-semibold">Audio</span>
+            </div>
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate"><i class="fa-solid fa-volume-high text-emerald-400 mr-1"></i>Public Study Lounge</p>
+                <p class="text-[10px] text-slate-400 truncate">Open class study room</p>
+              </div>
+              <button type="button" onclick="toggleVoiceRoom('Public Study Lounge')" class="px-2.5 py-1 rounded-full bg-emerald-400 hover:bg-emerald-300 text-space-950 font-bold text-[11px] shrink-0 transition">Join</button>
+            </div>
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate"><i class="fa-solid fa-lock text-space-400 mr-1"></i>Private Squad Room</p>
+                <p class="text-[10px] text-slate-400 truncate">Student private room</p>
+              </div>
+              <button type="button" onclick="toggleVoiceRoom('Private Squad Room')" class="px-2.5 py-1 rounded-full bg-space-600 hover:bg-space-500 hover:text-space-950 text-white font-bold text-[11px] shrink-0 transition">Join</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="whatsappChatsSection">
+          <div class="px-2 mb-1.5 flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Study Groups &amp; DMs</span>
+            <span class="text-[10px] text-slate-400">Recent</span>
+          </div>
+          <div class="space-y-1">
+            <button type="button" onclick="openConversation('grp-science')" data-conv="grp-science" data-search="science study group physics chemistry" class="conv-item filterable-item w-full flex items-center gap-2.5 p-2 rounded-2xl hover:bg-white/10 text-left transition">
+              <div class="w-9 h-9 rounded-full bg-space-600/80 text-space-400 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-flask"></i></div>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-white truncate">Science Study Group</p>
+                <p class="text-[10px] text-slate-300 truncate">Zainab: Physics &amp; lab notes ready</p>
+              </div>
+            </button>
+
+            <button type="button" onclick="openConversation('dm-aisha')" data-conv="dm-aisha" data-search="aisha direct message dm" class="conv-item filterable-item w-full flex items-center gap-2.5 p-2 rounded-2xl hover:bg-white/10 text-left transition">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-br from-space-500 to-space-600 text-white flex items-center justify-center font-bold text-xs shrink-0">AB</div>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-white truncate">Aisha B.</p>
+                <p class="text-[10px] text-slate-300 truncate">See you in the study room soon!</p>
+              </div>
+            </button>
+
+            <button type="button" onclick="openConversation('grp-examprep')" data-conv="grp-examprep" data-search="exam prep team past questions" class="conv-item filterable-item w-full flex items-center gap-2.5 p-2 rounded-2xl hover:bg-white/10 text-left transition">
+              <div class="w-9 h-9 rounded-full bg-indigo-500/30 text-indigo-300 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-graduation-cap"></i></div>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-white truncate">Exam Prep Team</p>
+                <p class="text-[10px] text-slate-300 truncate">Past questions &amp; revision sprint</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clickable Discord-Style Profile Card Footer -->
+      <div class="p-3 bg-space-950/75 border-t border-white/10">
+        <button
+          type="button"
+          onclick="openProfileModal()"
+          class="w-full p-2 rounded-2xl hover:bg-white/10 flex items-center justify-between gap-2 text-left transition"
+          title="Click to open and customize your profile"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="relative shrink-0">
+              <div id="footerAvatar" class="w-9 h-9 rounded-2xl bg-space-500 text-space-950 font-extrabold text-xs flex items-center justify-center">ST</div>
+              <span id="footerPresenceDot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-space-950"></span>
+            </div>
+            <div class="min-w-0">
+              <p id="footerStudentName" class="text-xs font-bold text-white truncate">Student Name</p>
+              <p id="footerStatusText" class="text-[10px] text-space-400 truncate">Online &bull; Ready to study</p>
+            </div>
+          </div>
+          <span class="px-2 py-1 rounded-xl bg-white/10 text-[10px] font-bold text-slate-200 shrink-0">Profile</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 3. RIGHT ACTIVE CHAT & WORKSPACE PANEL -->
+    <main id="mainChatArea" class="glass-light rounded-3xl hidden md:flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
+      <header class="px-4 sm:px-6 py-3.5 bg-white/65 border-b border-white/60 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="showMobileSidebar()" aria-label="Back to channels" class="md:hidden w-9 h-9 rounded-full bg-white/80 hover:bg-white text-space-950 flex items-center justify-center shrink-0 shadow-xs">
+            <i class="fa-solid fa-arrow-left text-xs"></i>
+          </button>
+
+          <div id="chatHeaderIcon" class="w-10 h-10 rounded-2xl bg-space-950 text-space-400 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-hashtag text-sm"></i>
+          </div>
+
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="chatHeaderTitle" class="text-sm sm:text-base font-extrabold text-space-950 truncate"># general-hub</h3>
+              <span id="chatHeaderBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-space-950 text-space-400">SSS1</span>
+            </div>
+            <p id="chatHeaderDesc" class="text-xs text-slate-600 truncate">Main school &amp; class hub conversation stream</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" onclick="openConversation('ai-tutor')" class="px-3 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-robot"></i>
+            <span class="hidden sm:inline">AI Tutor</span>
+          </button>
+          <button type="button" onclick="openNotesHubModal()" class="px-3 py-2 rounded-full bg-space-950 hover:bg-space-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-book-open text-space-400"></i>
+            <span class="hidden sm:inline">Notes Hub</span>
+          </button>
+          <button type="button" onclick="openProfileModal()" class="px-3 py-2 rounded-full bg-white/85 hover:bg-white text-space-950 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-user-circle text-space-600"></i>
+            <span class="hidden lg:inline">Profile</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Voice Room Banner -->
+      <div id="activeVoiceBanner" class="hidden px-4 sm:px-6 py-2 bg-space-950 text-white flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
+        <div class="flex items-center gap-2 text-xs min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+          <span class="font-bold text-emerald-400 shrink-0">Voice:</span>
+          <span id="activeVoiceRoomName" class="font-semibold truncate">Public Study Lounge</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="muteBtn" onclick="toggleMute()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+            <i class="fa-solid fa-microphone"></i>
+          </button>
+          <button type="button" onclick="leaveVoiceRoom()" class="px-3 py-1 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold transition">
+            Leave
+          </button>
+        </div>
+      </div>
+
+      <!-- Privacy & Safety Strip -->
+      <div class="px-4 sm:px-6 py-2 bg-white/45 border-b border-white/50 flex items-center justify-between gap-2 text-[11px] text-slate-600 shrink-0">
+        <span id="privacyNoticeText" class="flex items-center gap-1.5 min-w-0 truncate">
+          <i class="fa-solid fa-shield-cat text-space-600 shrink-0"></i>
+          <span class="truncate"><strong>ChatGuard Bot Active:</strong> Keeps class channels friendly and safe.</span>
+        </span>
+        <button type="button" onclick="triggerFileImport()" class="text-space-800 hover:underline font-bold shrink-0 flex items-center gap-1">
+          <i class="fa-solid fa-file-import text-[10px]"></i>
+          <span>Import</span>
+        </button>
+      </div>
+
+      <!-- AI Study Tutor Quick Prompts Bar -->
+      <div id="aiQuickPromptsBar" class="hidden px-4 sm:px-6 py-2 bg-emerald-500/15 border-b border-emerald-500/25 flex items-center gap-2 overflow-x-auto shrink-0">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-950 shrink-0">
+          <i class="fa-solid fa-sparkles mr-1 text-emerald-700"></i>AI Prompts:
+        </span>
+        <button type="button" onclick="useAiPrompt('Summarize quadratic equations and give 1 practice question')" class="px-3 py-1 rounded-full bg-white/90 hover:bg-white border border-emerald-500/20 text-[11px] font-semibold text-space-950 whitespace-nowrap transition">
+          Quadratic Equations
+        </button>
+        <button type="button" onclick="useAiPrompt('Explain Newton laws of motion with everyday school examples')" class="px-3 py-1 rounded-full bg-white/90 hover:bg-white border border-emerald-500/20 text-[11px] font-semibold text-space-950 whitespace-nowrap transition">
+          Newton&apos;s Laws
+        </button>
+        <button type="button" onclick="useAiPrompt('Create a clear weekly study timetable for WAEC and class tests')" class="px-3 py-1 rounded-full bg-white/90 hover:bg-white border border-emerald-500/20 text-[11px] font-semibold text-space-950 whitespace-nowrap transition">
+          Study Timetable
+        </button>
+      </div>
+
+      <!-- Messages Feed -->
+      <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4"></div>
+
+      <!-- Composer Bar -->
+      <form onsubmit="sendMessage(event)" class="mx-3 mb-3 mt-1 px-2.5 py-2 rounded-full bg-white/75 border border-white/80 shadow-md flex items-center gap-2 shrink-0">
+        <button type="button" onclick="insertStudyTag()" title="Insert Study Tag" class="px-3 py-2 rounded-full bg-space-900/10 hover:bg-space-900/20 text-space-950 text-xs font-bold shrink-0 transition">
+          📚 Study
+        </button>
+        <input
+          id="messageInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Message #general-hub..."
+          class="flex-1 min-w-0 bg-transparent px-2 py-1.5 text-sm text-space-950 placeholder-slate-500 focus:outline-none"
+        />
+        <button type="submit" class="px-4 sm:px-5 py-2.5 rounded-full bg-space-950 hover:bg-space-800 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shrink-0 transition">
+          <span class="hidden sm:inline">Send</span>
+          <i class="fa-solid fa-paper-plane text-space-400"></i>
+        </button>
+      </form>
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: USER PROFILE CUSTOMIZER (NO BANNER OVERLAP)                  -->
+  <!-- ===================================================================== -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden bg-space-950/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="handleBackdropClose(event, 'profileModal', closeProfileModal)">
+    <div class="glass-light w-full max-w-lg rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Dedicated Banner Strip -->
+      <div id="profileModalBanner" class="h-20 w-full bg-gradient-to-r from-space-950 via-space-800 to-space-600 px-5 flex items-center justify-between text-white shrink-0">
+        <span class="text-xs font-bold uppercase tracking-wider text-white/90 flex items-center gap-1.5">
+          <i class="fa-solid fa-id-badge"></i>
+          <span>Student Profile Card</span>
+        </span>
+        <button type="button" onclick="closeProfileModal()" aria-label="Close profile modal" class="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Identity Header Below Banner (Clean Spacing, Zero Overlap) -->
+      <div class="px-5 sm:px-6 pt-4 pb-3 border-b border-slate-200/80 bg-white/55 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="relative shrink-0">
+            <div id="profileModalAvatar" class="w-14 h-14 rounded-2xl bg-space-950 text-space-400 font-extrabold text-lg flex items-center justify-center shadow-sm">
+              ST
+            </div>
+            <span id="profileModalDot" class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-white"></span>
+          </div>
+          <div class="min-w-0">
+            <h3 id="profileModalNameDisplay" class="text-base sm:text-lg font-extrabold text-space-950 truncate">Student Name</h3>
+            <p class="text-xs text-slate-600 font-mono truncate">
+              <span id="profileModalRegDisplay">EC/24/25/001</span> &bull; <span id="profileModalClassDisplay" class="font-sans font-bold text-space-700">SSS1</span>
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="exportWorkspaceJson()" class="px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-space-950 shrink-0 transition">
+          <i class="fa-solid fa-download mr-1"></i>Backup
+        </button>
+      </div>
+
+      <!-- Editable Profile Fields -->
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="profileNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-space-800 mb-1">Display Name</label>
+            <input id="profileNameInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white/85 text-xs sm:text-sm font-semibold text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600" />
+          </div>
+
+          <div>
+            <label for="profilePresenceSelect" class="block text-[11px] font-bold uppercase tracking-wider text-space-800 mb-1">Presence</label>
+            <select id="profilePresenceSelect" onchange="syncProfilePreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white/85 text-xs sm:text-sm font-semibold text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600">
+              <option value="online">Online</option>
+              <option value="studying">In Study Mode</option>
+              <option value="idle">Idle</option>
+              <option value="dnd">Do Not Disturb</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="profileStatusInput" class="block text-[11px] font-bold uppercase tracking-wider text-space-800 mb-1">Custom Status</label>
+            <input id="profileStatusInput" type="text" placeholder="Revising Calculus & Physics..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white/85 text-xs sm:text-sm text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600" />
+          </div>
+
+          <div>
+            <label for="profileBannerSelect" class="block text-[11px] font-bold uppercase tracking-wider text-space-800 mb-1">Banner Theme</label>
+            <select id="profileBannerSelect" onchange="syncProfilePreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white/85 text-xs sm:text-sm font-semibold text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600">
+              <option value="space">Space Blue</option>
+              <option value="emerald">Aurora Emerald</option>
+              <option value="violet">Nebula Violet</option>
+              <option value="amber">Solar Amber</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="profileBioInput" class="block text-[11px] font-bold uppercase tracking-wider text-space-800 mb-1">About Me / Study Goals</label>
+          <textarea id="profileBioInput" rows="3" placeholder="Share your favorite subjects, exam prep goals, or study hours..." class="w-full p-3 rounded-xl border border-slate-300 bg-white/85 text-xs sm:text-sm text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600 leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-white/60 border-t border-slate-200/80 flex items-center justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">Cancel</button>
+        <button type="button" onclick="saveProfileChanges()" class="px-5 py-2 rounded-full bg-space-950 hover:bg-space-800 text-white text-xs font-bold transition">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: NOTES HUB LIBRARY                                            -->
+  <!-- ===================================================================== -->
+  <div id="notesHubModal" class="fixed inset-0 z-50 hidden bg-space-950/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="handleBackdropClose(event, 'notesHubModal', closeNotesHubModal)">
+    <div class="glass-light w-full max-w-3xl rounded-3xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="px-6 py-4 bg-space-950 text-white flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-space-800 text-space-400 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-extrabold truncate">Notes Hub &amp; Study Library</h3>
+            <p class="text-[11px] text-slate-300 truncate">Browse subject notes, import files, or send notes into chat</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="triggerFileImport()" class="px-3 py-1.5 rounded-full bg-space-800 hover:bg-space-700 text-space-400 text-xs font-bold transition">
+            <i class="fa-solid fa-file-import mr-1"></i>Import
+          </button>
+          <button type="button" onclick="closeNotesHubModal()" aria-label="Close Notes Hub" class="w-8 h-8 rounded-full bg-space-800 hover:bg-space-700 text-slate-300 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-4">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="notesHubSearchInput"
+            type="text"
+            oninput="renderNotesHubList()"
+            placeholder="Search notes by topic, subject, or keywords..."
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white/85 text-xs sm:text-sm text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600"
+          />
+          <select
+            id="notesHubSubjectFilter"
+            onchange="renderNotesHubList()"
+            aria-label="Filter notes by subject"
+            class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white/85 text-xs sm:text-sm font-bold text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600"
+          >
+            <option value="all">All Subjects</option>
+            <option value="Mathematics">Mathematics</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="English & Study">English &amp; Study</option>
+            <option value="Imported">Imported</option>
+          </select>
+          <button type="button" onclick="createNoteFromHub()" class="px-4 py-2.5 rounded-xl bg-space-950 hover:bg-space-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition">
+            <i class="fa-solid fa-plus text-space-400"></i>
+            <span>New Note</span>
+          </button>
+        </div>
+
+        <div id="notesHubList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: NOTE EDITOR MODAL                                            -->
+  <!-- ===================================================================== -->
+  <div id="noteEditorModal" class="fixed inset-0 z-[60] hidden bg-space-950/70 backdrop-blur-xs flex items-center justify-center p-4" onclick="handleBackdropClose(event, 'noteEditorModal', closeNoteEditorModal)">
+    <div class="glass-light w-full max-w-lg rounded-3xl overflow-hidden flex flex-col">
+      <div class="px-6 py-4 bg-space-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-pen-to-square text-space-400"></i>
+          <h3 class="text-sm font-extrabold">Study Note Editor</h3>
+        </div>
+        <button type="button" onclick="closeNoteEditorModal()" aria-label="Close note editor" class="w-8 h-8 rounded-full bg-space-800 hover:bg-space-700 text-slate-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="noteEditorTitle" type="text" placeholder="Note Title" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white/85 text-xs sm:text-sm font-bold text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600" />
+          <select id="noteEditorSubject" aria-label="Note Subject" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white/85 text-xs font-bold text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600">
+            <option value="Mathematics">Mathematics</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="English & Study">English &amp; Study</option>
+            <option value="Imported">Imported</option>
+          </select>
+        </div>
+
+        <textarea id="noteEditorBody" rows="7" placeholder="Write clear study notes, formulas, or key points..." class="w-full p-3.5 rounded-2xl border border-slate-300 bg-white/85 text-xs sm:text-sm font-mono text-space-950 focus:outline-none focus:ring-2 focus:ring-space-600 leading-relaxed"></textarea>
+      </div>
+
+      <div class="px-5 py-3.5 bg-white/60 border-t border-slate-200/80 flex items-center justify-between gap-2">
+        <button type="button" onclick="shareCurrentEditorNoteToChat()" class="px-3.5 py-2 rounded-full bg-space-600 hover:bg-space-700 text-white text-xs font-bold transition">
+          <i class="fa-solid fa-paper-plane mr-1"></i>Send to Chat
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeNoteEditorModal()" class="px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">Cancel</button>
+          <button type="button" onclick="saveNoteFromEditor()" class="px-5 py-2 rounded-full bg-space-950 hover:bg-space-800 text-white text-xs font-bold transition">Save Note</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: DELETE MESSAGE CONFIRMATION MODAL                            -->
+  <!-- ===================================================================== -->
+  <div id="deleteConfirmModal" class="fixed inset-0 z-[65] hidden bg-space-950/70 backdrop-blur-xs flex items-center justify-center p-4" onclick="handleBackdropClose(event, 'deleteConfirmModal', closeDeleteConfirmModal)">
+    <div class="glass-light w-full max-w-sm rounded-3xl p-6 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-600 flex items-center justify-center text-xl mx-auto">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-extrabold text-space-950">Delete this message?</h3>
+        <p class="text-xs text-slate-600 mt-1">This removes the message from the current conversation stream.</p>
+      </div>
+      <div class="flex items-center justify-center gap-2.5 pt-1">
+        <button type="button" onclick="closeDeleteConfirmModal()" class="px-4 py-2.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">Keep</button>
+        <button type="button" onclick="confirmDeleteMessage()" class="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION SCRIPT                                                    -->
+  <!-- ===================================================================== -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/supabase.js"></script>
+</body>
+</html>
